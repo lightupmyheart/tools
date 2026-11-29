@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="每日熱量與蛋白質計算機：計算 BMI、基礎代謝率 BMR、每日熱量需求 TDEE 與蛋白質建議。" />
+    <link rel="icon" href="data:," />
+    <title>每日熱量與蛋白質計算機 · 點亮我心</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../styles.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="topbar">
+        <a class="brand-link" href="index.html">← 返回工具選單</a>
+        <div class="nav-pills">
+          <a class="nav-pill" href="dinner.html">🍲 今晚食乜餸</a>
+          <a class="nav-pill" href="../en/calculator.html">English</a>
+        </div>
+      </div>
+      <section class="tool" aria-labelledby="zh-calc-title">
+        <div class="sec-head">
+          <div class="sec-icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="2.5"/><line x1="8.5" y1="7.5" x2="15.5" y2="7.5"/><circle cx="8.8" cy="12" r="0.6" fill="currentColor"/><circle cx="12" cy="12" r="0.6" fill="currentColor"/><circle cx="15.2" cy="12" r="0.6" fill="currentColor"/><circle cx="8.8" cy="15.5" r="0.6" fill="currentColor"/><circle cx="12" cy="15.5" r="0.6" fill="currentColor"/><circle cx="15.2" cy="15.5" r="0.6" fill="currentColor"/></svg></div>
+          <div>
+            <h1 id="zh-calc-title">每日熱量與蛋白質計算機</h1>
+            <p>填好資料，再按「計一計」先會出結果——改咗數字，要再按一次先會更新（註：年齡只會影響 BMR 與 TDEE，BMI 只看身高與體重）。</p>
+          </div>
+        </div>
+        <form id="zh-calc-form" novalidate>
+          <div class="field">
+            <span class="label" id="zh-gender-label">性別</span>
+            <div class="seg" role="group" aria-labelledby="zh-gender-label">
+              <button type="button" id="zh-sex-f" aria-pressed="true">女</button>
+              <button type="button" id="zh-sex-m" aria-pressed="false">男</button>
+            </div>
+          </div>
+          <div class="field">
+            <div class="grid-3">
+              <div class="num-field">
+                <label for="zh-age">年齡</label>
+                <div class="input-unit">
+                  <input id="zh-age" type="number" inputmode="numeric" min="10" max="100" value="40" />
+                  <span class="unit">歲</span>
+                </div>
+              </div>
+              <div class="num-field">
+                <label for="zh-height">身高</label>
+                <div class="input-unit">
+                  <input id="zh-height" type="number" inputmode="decimal" min="100" max="230" value="160" />
+                  <span class="unit">cm</span>
+                </div>
+              </div>
+              <div class="num-field">
+                <label for="zh-weight">體重</label>
+                <div class="input-unit">
+                  <input id="zh-weight" type="number" inputmode="decimal" min="25" max="300" value="55" step="0.1" />
+                  <span class="unit">kg</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="field">
+            <label for="zh-activity">平日活動量</label>
+            <select id="zh-activity">
+              <option value="1.2">久坐少動 — 以坐著工作為主，很少運動</option>
+              <option value="1.375" selected>輕量活動 — 每週輕鬆運動 1–3 天</option>
+              <option value="1.55">中等活動 — 每週運動 3–5 天</option>
+              <option value="1.725">活躍 — 每週運動 6–7 天</option>
+              <option value="1.9">非常活躍 — 體力勞動或每日高強度訓練</option>
+            </select>
+          </div>
+          <button class="calc-btn" type="submit">計一計</button>
+          <div class="form-error" id="zh-calc-error" role="alert"></div>
+        </form>
+        <div class="results" id="zh-calc-results" aria-live="polite">
+          <div class="update-toast" id="zh-update-toast">已按最新資料更新結果</div>
+          <div class="bmi-card">
+            <div class="bmi-top">
+              <span class="big" id="zh-bmi-value">–</span>
+              <span class="cat" id="zh-bmi-cat">–</span>
+            </div>
+            <p class="bmi-label">身體質量指數 BMI（體重 ÷ 身高²，只與身高體重有關）</p>
+            <div class="bmi-bar" aria-hidden="true">
+              <div class="bmi-track">
+                <span class="seg-u"></span><span class="seg-n"></span><span class="seg-o"></span><span class="seg-b"></span>
+                <div class="bmi-marker" id="zh-bmi-marker"></div>
+              </div>
+              <div class="bmi-scale"><span>過輕 &lt;18.5</span><span>18.5</span><span>25</span><span>30</span><span>肥胖</span></div>
+            </div>
+          </div>
+          <div class="stat-grid">
+            <div class="stat">
+              <div class="k">基礎代謝率 BMR</div>
+              <div class="v"><span id="zh-bmr-value">–</span> <small>kcal／日</small></div>
+              <div class="note">身體靜止休息時，一日最少消耗的熱量（Mifflin-St Jeor 公式）。</div>
+            </div>
+            <div class="stat">
+              <div class="k">每日熱量需求 TDEE</div>
+              <div class="v"><span id="zh-tdee-value">–</span> <small>kcal／日</small></div>
+              <div class="note">計入日常活動量後，維持現有體重約需的熱量。</div>
+            </div>
+            <div class="stat" style="grid-column: 1 / -1;">
+              <div class="k">每日蛋白質建議</div>
+              <div class="v"><span id="zh-protein-value">–</span> <small>克／日</small></div>
+              <div class="note">按每公斤體重約 0.8–1.2 克計算；運動量較大或熟齡長者可適當提高。</div>
+            </div>
+          </div>
+          <p class="disclaimer">＊ 以上結果只供參考，不是醫療建議。數字會因體質、肌肉量與健康狀況而不同，如有疑問，請諮詢醫生或註冊營養師。</p>
+        </div>
+      </section>
+      <footer>
+        <p>點亮我心 Light Up My Heart <span class="heart">♥</span> <a href="dinner.html" style="color: var(--accent); text-decoration: none; font-weight: 700;">去睇「今晚食乜餸」→</a></p>
+      </footer>
+    </div>
+    <script>
+      (function () {
+        "use strict";
+        var sex = "f";
+        var sexF = document.getElementById("zh-sex-f");
+        var sexM = document.getElementById("zh-sex-m");
+        var form = document.getElementById("zh-calc-form");
+        var errBox = document.getElementById("zh-calc-error");
+        var results = document.getElementById("zh-calc-results");
+        var toast = document.getElementById("zh-update-toast");
+        function markDirty() {
+          results.classList.remove("show");
+          results.classList.remove("updated");
+        }
+        function setSex(s) {
+          sex = s;
+          sexF.setAttribute("aria-pressed", s === "f" ? "true" : "false");
+          sexM.setAttribute("aria-pressed", s === "m" ? "true" : "false");
+          markDirty();
+        }
+        sexF.addEventListener("click", function () { setSex("f"); });
+        sexM.addEventListener("click", function () { setSex("m"); });
+        function fmt(num) { return Math.round(num).toLocaleString("en-US"); }
+        function calculate(shouldScroll) {
+          var age = parseFloat(document.getElementById("zh-age").value);
+          var height = parseFloat(document.getElementById("zh-height").value);
+          var weight = parseFloat(document.getElementById("zh-weight").value);
+          var activity = parseFloat(document.getElementById("zh-activity").value);
+          var msg = "";
+          if (!(age >= 10 && age <= 100)) msg = "請輸入 10–100 歲之間的年齡。";
+          else if (!(height >= 100 && height <= 230)) msg = "請輸入 100–230 cm 之間的身高。";
+          else if (!(weight >= 25 && weight <= 300)) msg = "請輸入 25–300 kg 之間的體重。";
+          if (msg) {
+            errBox.textContent = msg;
+            errBox.classList.add("show");
+            results.classList.remove("show");
+            return;
+          }
+          errBox.classList.remove("show");
+          var hM = height / 100;
+          var bmi = weight / (hM * hM);
+          var bmr = 10 * weight + 6.25 * height - 5 * age + (sex === "m" ? 5 : -161);
+          var tdee = bmr * activity;
+          var pLow = weight * 0.8, pHigh = weight * 1.2;
+          var cat, catClass;
+          if (bmi < 18.5) { cat = "過輕"; catClass = "warn"; }
+          else if (bmi < 25) { cat = "正常"; catClass = ""; }
+          else if (bmi < 30) { cat = "過重"; catClass = "warn"; }
+          else { cat = "肥胖"; catClass = "bad"; }
+          document.getElementById("zh-bmi-value").textContent = bmi.toFixed(1);
+          var catEl = document.getElementById("zh-bmi-cat");
+          catEl.textContent = cat;
+          catEl.className = "cat" + (catClass ? " " + catClass : "");
+          document.getElementById("zh-bmr-value").textContent = fmt(bmr);
+          document.getElementById("zh-tdee-value").textContent = fmt(tdee);
+          document.getElementById("zh-protein-value").textContent = Math.round(pLow) + "–" + Math.round(pHigh);
+          var pct = (bmi - 12) / (42 - 12) * 100;
+          pct = Math.max(1.5, Math.min(98.5, pct));
+          document.getElementById("zh-bmi-marker").style.left = pct + "%";
+          toast.textContent = "已按 " + age + " 歲 · " + height + " cm · " + weight + " kg 更新";
+          results.classList.add("show");
+          results.classList.remove("updated");
+          void results.offsetWidth;
+          results.classList.add("updated");
+          if (shouldScroll) results.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+        form.addEventListener("submit", function (e) { e.preventDefault(); calculate(true); });
+        ["age", "height", "weight", "activity"].forEach(function (id) {
+          var el = document.getElementById("zh-" + id);
+          el.addEventListener("input", markDirty);
+          el.addEventListener("change", markDirty);
+        });
+      })();
+    </script>
+  </body>
+</html>

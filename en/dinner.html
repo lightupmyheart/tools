@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="What's for Dinner?: Tap ingredients on hand to get matching home-cooked recipes." />
+    <link rel="icon" href="data:," />
+    <title>What’s for Dinner? · Light Up My Heart</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../styles.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="topbar">
+        <a class="brand-link" href="index.html">← Back to Tools</a>
+        <div class="nav-pills">
+          <a class="nav-pill" href="calculator.html">🧮 Daily Calorie &amp; Protein Calculator</a>
+          <a class="nav-pill" href="../zh/dinner.html">繁體中文</a>
+        </div>
+      </div>
+      <section class="tool" aria-labelledby="en-dinner-title">
+        <div class="sec-head">
+          <div class="sec-icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16a8 8 0 0 1-16 0z"/><path d="M2.5 12h19"/><path d="M9 7.5c0-1.2 1-1.3 1-2.5M13.5 7.5c0-1.2 1-1.3 1-2.5"/></svg></div>
+          <div>
+            <h1 id="en-dinner-title">What’s for Dinner?</h1>
+            <p>Tap the ingredients you have on hand to find matching dishes—expand quick steps for everyday recipes or explore featured booklet dishes.</p>
+          </div>
+        </div>
+        <div id="en-ing-picker"></div>
+        <div class="ing-actions">
+          <span class="ing-count" id="en-ing-count">0 ingredients selected</span>
+          <button class="action-btn primary" type="button" id="en-ing-random">🎲 Pick a Random Dish</button>
+          <button class="action-btn" type="button" id="en-ing-clear">Clear All</button>
+        </div>
+        <div class="dish-results" id="en-dish-results" aria-live="polite"></div>
+        <p class="dish-note">* Results only show dishes you can cook right away—every ingredient a dish needs must be selected first, so nothing appears with ingredients still missing. Dishes marked “Booklet Recipe” are featured in the Light Up My Heart booklet; everyday dishes include quick step-by-step instructions.</p>
+      </section>
+      <div class="booklet">
+        <div class="kicker">LIGHT UP MY HEART · BOOKLET</div>
+        <h2>Light Up My Heart: Everyday Light &amp; Healthy Eating</h2>
+        <p>Want exact measurements, cooking tips, and balanced meal ideas? Explore the 36-page digital booklet.</p>
+        <a class="cta" href="https://payhip.com/b/MfYG8" target="_blank" rel="noopener">Get Full Recipes on Payhip →</a>
+      </div>
+      <footer>
+        <p>Light Up My Heart <span class="heart">♥</span> <a href="calculator.html" style="color: var(--accent); text-decoration: none; font-weight: 700;">Check Daily Calorie &amp; Protein Calculator →</a></p>
+      </footer>
+    </div>
+    <script>
+      (function () {
+        "use strict";
+function initDinner(p, GROUPS, DISHES, S, SEASONINGS) {
+          var selected = {};
+          var picker = document.getElementById(p + "-ing-picker");
+          var countEl = document.getElementById(p + "-ing-count");
+          var dishBox = document.getElementById(p + "-dish-results");
+          var PAYHIP = "https://payhip.com/b/MfYG8";
+
+          GROUPS.forEach(function (g) {
+            var label = document.createElement("div");
+            label.className = "ing-group-label";
+            label.textContent = g.label;
+            picker.appendChild(label);
+            var row = document.createElement("div");
+            row.className = "chips";
+            g.items.forEach(function (item) {
+              var b = document.createElement("button");
+              b.type = "button";
+              b.className = "chip";
+              b.textContent = item;
+              b.setAttribute("aria-pressed", "false");
+              b.addEventListener("click", function () {
+                if (selected[item]) { delete selected[item]; b.setAttribute("aria-pressed", "false"); }
+                else { selected[item] = true; b.setAttribute("aria-pressed", "true"); }
+                renderDishes();
+              });
+              row.appendChild(b);
+            });
+            picker.appendChild(row);
+          });
+
+          document.getElementById(p + "-ing-clear").addEventListener("click", function () {
+            selected = {};
+            var chips = picker.querySelectorAll(".chip");
+            for (var i = 0; i < chips.length; i++) chips[i].setAttribute("aria-pressed", "false");
+            renderDishes();
+          });
+
+          document.getElementById(p + "-ing-random").addEventListener("click", function () {
+            var pick = DISHES[Math.floor(Math.random() * DISHES.length)];
+            var chosenNeeds = bestNeeds(pick);
+            selected = {};
+            chosenNeeds.forEach(function (nn) { selected[nn] = true; });
+            var chips = picker.querySelectorAll(".chip");
+            for (var i = 0; i < chips.length; i++) {
+              var txt = chips[i].textContent;
+              chips[i].setAttribute("aria-pressed", selected[txt] ? "true" : "false");
+            }
+            renderDishes(pick.name);
+          });
+
+          function bestNeeds(dish) {
+            var options = [dish.needs];
+            if (dish.altNeeds) options = options.concat(dish.altNeeds);
+            var best = dish.needs, bestMiss = Infinity, bestHit = -1;
+            options.forEach(function (opt) {
+              var hit = opt.filter(function (nn) { return selected[nn]; }).length;
+              var miss = opt.length - hit;
+              if (miss < bestMiss || (miss === bestMiss && hit > bestHit)) {
+                bestMiss = miss; bestHit = hit; best = opt;
+              }
+            });
+            return best;
+          }
+
+          function dishSeasonings(dish) {
+            if (!dish.steps) return [];
+            var text = dish.steps.join(" ").toLowerCase();
+            var out = [];
+            SEASONINGS.forEach(function (sObj) {
+              var matched = sObj.keywords.some(function (kw) {
+                return text.indexOf(kw.toLowerCase()) >= 0;
+              });
+              if (matched) out.push(sObj.label);
+            });
+            return out;
+          }
+
+          function renderDishes(highlightName) {
+            var keys = Object.keys(selected);
+            countEl.textContent = S.count(keys.length);
+            dishBox.innerHTML = "";
+            if (keys.length === 0) {
+              var empty = document.createElement("div");
+              empty.className = "dish-empty";
+              empty.textContent = S.empty;
+              dishBox.appendChild(empty);
+              return;
+            }
+
+            var onlySeasonings = keys.every(function (k) {
+              return SEASONINGS.some(function (sObj) { return sObj.label === k; });
+            });
+
+            var scored = DISHES.map(function (d) {
+              var needs = bestNeeds(d);
+              var have = needs.filter(function (nn) { return selected[nn]; });
+              var miss = needs.filter(function (nn) { return !selected[nn]; });
+              return { dish: d, needs: needs, have: have, miss: miss, ratio: have.length / needs.length };
+            }).filter(function (s) {
+              return s.miss.length === 0;
+            });
+
+            scored.sort(function (a, b) {
+              if (highlightName) {
+                if (a.dish.name === highlightName) return -1;
+                if (b.dish.name === highlightName) return 1;
+              }
+              if (b.have.length !== a.have.length) return b.have.length - a.have.length;
+              if (b.ratio !== a.ratio) return b.ratio - a.ratio;
+              if (a.dish.book !== b.dish.book) return a.dish.book ? -1 : 1;
+              return 0;
+            });
+
+            if (scored.length === 0) {
+              var none = document.createElement("div");
+              none.className = "dish-empty";
+              none.textContent = onlySeasonings ? S.onlySeasonings : S.none;
+              dishBox.appendChild(none);
+              return;
+            }
+
+            scored.slice(0, 8).forEach(function (s) {
+              var card = document.createElement("article");
+              card.className = "dish";
+              var head = document.createElement("div");
+              head.className = "dish-head";
+              var h3 = document.createElement("h3");
+              h3.textContent = s.dish.name;
+              head.appendChild(h3);
+              if (s.dish.book) {
+                var badge = document.createElement("span");
+                badge.className = "badge-book";
+                badge.textContent = S.badgeBook;
+                head.appendChild(badge);
+              }
+              if (s.miss.length === 0) {
+                var full = document.createElement("span");
+                full.className = "badge-full";
+                full.textContent = S.badgeFull;
+                head.appendChild(full);
+              }
+              card.appendChild(head);
+              var desc = document.createElement("p");
+              desc.className = "desc";
+              desc.textContent = s.dish.desc;
+              card.appendChild(desc);
+              var ings = document.createElement("div");
+              ings.className = "ings";
+              var txt = S.using + s.have.join(S.joiner);
+              if (s.miss.length > 0) txt += S.needSep + "<span class='miss'>" + S.needLabel + s.miss.join(S.joiner) + "</span>";
+              ings.innerHTML = txt;
+              card.appendChild(ings);
+              var pickedSeas = dishSeasonings(s.dish).filter(function (x) { return selected[x]; });
+              if (pickedSeas.length > 0 && S.seasonLabel) {
+                var seas = document.createElement("div");
+                seas.className = "seasoning";
+                seas.innerHTML = "<b>" + S.seasonLabel + "</b>" + pickedSeas.join(S.joiner);
+                card.appendChild(seas);
+              }
+              if (s.dish.book) {
+                var a = document.createElement("a");
+                a.className = "book-btn";
+                a.href = PAYHIP;
+                a.target = "_blank";
+                a.rel = "noopener";
+                a.textContent = S.bookBtn;
+                card.appendChild(a);
+              } else if (s.dish.steps) {
+                var toggle = document.createElement("button");
+                toggle.type = "button";
+                toggle.className = "recipe-toggle";
+                toggle.textContent = S.toggleClosed;
+                var box = document.createElement("div");
+                box.className = "recipe-box";
+                var ol = document.createElement("ol");
+                s.dish.steps.forEach(function (st) {
+                  var li = document.createElement("li");
+                  li.textContent = st;
+                  ol.appendChild(li);
+                });
+                box.innerHTML = S.boxTitle;
+                box.appendChild(ol);
+                toggle.addEventListener("click", function () {
+                  var isOpen = box.classList.toggle("open");
+                  toggle.textContent = isOpen ? S.toggleOpen : S.toggleClosed;
+                });
+                card.appendChild(toggle);
+                card.appendChild(box);
+              }
+              dishBox.appendChild(card);
+            });
+          }
+          renderDishes();
+        }
+        var EN_GROUPS = [
+          { label: "Protein · Seafood · Eggs & Tofu", items: ["Whole Chicken", "Silkie Chicken", "Chicken Breast", "Drumsticks", "Chicken Wings", "Pork Chops", "Pork", "Beef", "Fish", "Shrimp", "Eggs", "Tofu"] },
+          { label: "Veggies · Fruit · Grains", items: ["Potato", "Apple", "Chinese Yam", "Millet", "Napa Cabbage", "Bok Choy", "Spinach", "Gai Lan", "Choy Sum", "Tomato"] },
+          { label: "Seasonings & More", items: ["Honey", "Ginger", "Garlic", "Scallions"] }
+        ];
+        var EN_DISHES = [
+          { name: "Honey Crispy Roast Chicken", book: true, needs: ["Whole Chicken", "Honey"], desc: "Golden, crackling skin glazed with fragrant honey over tender, juicy roast chicken." },
+          { name: "Teriyaki Chicken Breast", book: true, needs: ["Chicken Breast", "Honey"], desc: "Pan-seared chicken breast glazed in a light sweet-savory sauce—juicy, never dry." },
+          { name: "Apple Braised Pork Chops", book: true, needs: ["Pork Chops", "Apple"], desc: "Tender pork chops braised with fresh apples for a naturally sweet and tangy pan sauce." },
+          { name: "Steamed & Roasted Drumsticks", book: true, needs: ["Drumsticks", "Potato", "Bok Choy"], desc: "Juicy steamed-and-roasted drumsticks with golden baked potatoes and tender Shanghai bok choy." },
+          { name: "Herbal Silkie Chicken Soup", book: true, needs: ["Silkie Chicken"], desc: "Clean, nourishing broth gently simmered with mild aromatics—comforting and light." },
+          { name: "Chinese Yam & Millet Congee", book: true, needs: ["Chinese Yam", "Millet"], desc: "Silky, gentle porridge with creamy yam and golden millet—ideal for a light evening meal." },
+          { name: "Tomato & Egg Stir-Fry", book: false, needs: ["Tomato", "Eggs"], desc: "Juicy sweet-tart tomatoes folded into fluffy scrambled eggs—classic comfort food.", steps: ["Whisk 3 eggs with a pinch of salt and 1 tbsp water; cut 2 ripe tomatoes into wedges.", "Scramble eggs in a lightly oiled pan until just set, then transfer to a plate.", "Cook tomatoes until saucy, season with a pinch of sugar and salt, and fold eggs back in."] },
+          { name: "Cantonese Steamed Fish", book: false, needs: ["Fish"], desc: "Delicately steamed fish finished with scallions, ginger, and light soy sauce.", steps: ["Pat fish dry and place on a heatproof plate with ginger slices and scallions.", "Steam over boiling water for 7–9 minutes depending on thickness; discard steaming liquid.", "Top with fresh scallion strips, drizzle with light soy sauce and a touch of hot oil."] },
+          { name: "Poached Garlic Shrimp", book: false, needs: ["Shrimp"], desc: "Sweet, snappy shrimp poached quickly and served with a light soy dipping sauce.", steps: ["Bring water to a boil with ginger slices, scallions, and a splash of cooking wine.", "Add shrimp and cook 1.5–2 minutes until curled and pink; drain immediately.", "Serve with minced garlic, light soy sauce, and a drop of sesame oil."] },
+          { name: "Steamed Egg Custard with Tofu", book: false, needs: ["Tofu", "Eggs"], desc: "Silky steamed egg custard over soft tofu—gentle, warming, and easy to digest.", steps: ["Arrange cubed soft tofu in the bottom of a shallow heatproof bowl.", "Whisk 2 eggs with 1.5x warm water and a pinch of salt; strain over the tofu.", "Cover and steam over medium-low heat for 8–10 minutes; finish with light soy sauce."] },
+          { name: "Braised Chicken Wings & Potatoes", book: false, needs: ["Potato", "Chicken Wings"], desc: "Tender chicken wings and fork-soft potatoes simmered in a savory soy glaze.", steps: ["Score chicken wings and marinate briefly with light soy sauce and ginger; cube potatoes.", "Pan-sear wings until lightly golden, add potatoes, and toss briefly.", "Add soy sauce, a splash of dark soy, a little rock sugar, and hot water; simmer covered 15–18 minutes."] },
+          { name: "Greens & Tofu Clear Soup", book: false, needs: ["Tofu", "Napa Cabbage"], altNeeds: [["Tofu", "Bok Choy"], ["Tofu", "Spinach"], ["Tofu", "Gai Lan"], ["Tofu", "Choy Sum"]], desc: "Light, refreshing broth with silky tofu and crisp leafy greens.", steps: ["Simmer water or light broth with two ginger slices and cubed tofu for 3 minutes.", "Add washed greens and cook 1–2 minutes until tender-crisp.", "Season lightly with salt and a few drops of sesame oil."] },
+          { name: "Shrimp & Fluffy Scrambled Eggs", book: false, needs: ["Shrimp", "Eggs"], desc: "Plump shrimp folded into soft, velvety eggs—simple and high in protein.", steps: ["Devein shrimp and season lightly with salt and white pepper.", "Sear shrimp in a lightly oiled pan until pink, cool slightly, and stir into beaten eggs.", "Cook gently over medium-low heat, folding softly until eggs are just set."] },
+          { name: "Braised Pork & Potatoes", book: false, needs: ["Potato", "Pork"], desc: "Hearty home-style pork and tender potatoes simmered in a rich savory sauce.", steps: ["Cut pork into bite-size chunks and brown lightly in a pan with ginger and garlic.", "Add light soy sauce and oyster sauce, toss to coat, then add warm water and simmer 20 minutes.", "Add potato chunks and simmer another 12 minutes until fork-tender."] },
+          { name: "Braised Beef & Potatoes", book: false, needs: ["Potato", "Beef"], desc: "Tender braised beef and fork-soft potatoes simmered in a rich savory sauce—pure home-style comfort.", steps: ["Cut beef into chunks and blanch in cold water; drain and rinse. Peel and cube the potatoes.", "Sizzle ginger and garlic, sear the beef until colored, and season with light soy sauce, a splash of dark soy, and a little rock sugar.", "Add hot water, bring to a boil, then simmer on low for about 40 minutes; add potatoes and braise 15 more minutes until tender."] },
+          { name: "Tomato Beef Skillet", book: false, needs: ["Beef", "Tomato"], desc: "Tender sliced beef simmered in a rich, tangy fresh tomato sauce.", steps: ["Slice beef thinly against the grain; toss with light soy sauce, cornstarch, and a little oil.", "Cook chopped tomatoes until broken down into a thick sauce with a pinch of sugar.", "Slide in the beef and simmer 1–2 minutes until just cooked through."] },
+          { name: "Cabbage & Pork Hotpot", book: false, needs: ["Napa Cabbage", "Pork"], altNeeds: [["Bok Choy", "Pork"]], desc: "Sweet simmered cabbage layered with tender pork slices in a cozy one-pot broth.", steps: ["Layer cabbage stems at the bottom of a pot, topped with leaves and thinly sliced pork.", "Pour in half a cup of light broth or water with shredded ginger and a pinch of salt.", "Cover and simmer over medium-low heat for 8–10 minutes until vegetables are sweet and tender."] }
+        ];
+        initDinner("en", EN_GROUPS, EN_DISHES, {
+          count: function (n) { return n + (n === 1 ? " ingredient selected" : " ingredients selected"); },
+          empty: "Tap the ingredients you have above (or click “Pick a Random Dish”) to see matching recipes.",
+          onlySeasonings: "You’ve only selected seasonings so far—add a main ingredient like eggs, tofu, pork, or fish to match dishes.",
+          none: "No recipe for this combination yet—new dishes will be added over time, so feel free to check back.",
+          badgeBook: "Booklet Recipe", badgeFull: "All Ingredients Ready",
+          seasonLabel: "Optional seasonings: ",
+          using: "<b>Uses your picks:</b> ", needSep: " &nbsp;", needLabel: "<b>Need:</b> ", joiner: ", ",
+          bookBtn: "Full Recipe in Booklet →",
+          toggleClosed: "📖 View Quick Recipe Steps", toggleOpen: "Hide Recipe Steps ▲", boxTitle: "<b>Quick Cooking Steps:</b>"
+        }, [
+          { label: "Ginger", keywords: ["ginger"] },
+          { label: "Garlic", keywords: ["garlic"] },
+          { label: "Scallions", keywords: ["scallion", "green onion"] }
+        ]);
+      })();
+    </script>
+  </body>
+</html>

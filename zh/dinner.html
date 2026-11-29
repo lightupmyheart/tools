@@ -26,7 +26,7 @@
           <div class="sec-icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16a8 8 0 0 1-16 0z"/><path d="M2.5 12h19"/><path d="M9 7.5c0-1.2 1-1.3 1-2.5M13.5 7.5c0-1.2 1-1.3 1-2.5"/></svg></div>
           <div>
             <h1 id="zh-dinner-title">今晚食乜餸</h1>
-            <p>點選手邊有的食材，即刻幫你配對今晚最啱煮的餸——家常餸可展開睇簡易食譜，書中精選可直達小冊。</p>
+            <p>點選手邊有的食材，即刻幫你配對今晚最啱煮的菜式——家常菜可展開查看簡易做法，書中精選可直達小冊。</p>
           </div>
         </div>
         <div id="zh-ing-picker"></div>
@@ -36,16 +36,16 @@
           <button class="action-btn" type="button" id="zh-ing-clear">清除重選</button>
         </div>
         <div class="dish-results" id="zh-dish-results" aria-live="polite"></div>
-        <p class="dish-note">＊ 結果只會顯示食材齊晒、即刻煮得的餸——餸單需要的食材要全部選中先會出現，唔會再出欠料的餸。標有「書中食譜」的為《點亮我心》小冊收錄菜式；其餘家常菜可點擊「睇簡易食譜做法」展開步驟。</p>
+        <p class="dish-note">＊ 結果只會顯示食材齊全、可立即烹調的菜式——所需食材全部選中才會出現。標有「書中食譜」的為《點亮我心》小冊收錄菜式；其餘家常菜可點擊「查看簡易做法」展開步驟。</p>
       </section>
       <div class="booklet">
         <div class="kicker">點亮我心 · 小冊</div>
         <h2>《點亮我心：日常輕量化健康飲食小冊》</h2>
-        <p>想睇更多完整精準份量、火候細節與營養配搭？36 頁小冊收錄多道健康家常菜。</p>
-        <a class="cta" href="https://payhip.com/b/MfYG8" target="_blank" rel="noopener">去 Payhip 睇完整食譜小冊 →</a>
+        <p>想看更多完整精準份量、火候細節與營養配搭？36 頁小冊收錄多道健康家常菜。</p>
+        <a class="cta" href="https://payhip.com/b/MfYG8" target="_blank" rel="noopener">去 Payhip 查看完整食譜小冊 →</a>
       </div>
       <footer>
-        <p>點亮我心 Light Up My Heart <span class="heart">♥</span> <a href="calculator.html" style="color: var(--accent); text-decoration: none; font-weight: 700;">去計「每日熱量與蛋白質」→</a></p>
+        <p>點亮我心 Light Up My Heart <span class="heart">♥</span> <a href="calculator.html" style="color: var(--accent); text-decoration: none; font-weight: 700;">去計算「每日熱量與蛋白質」→</a></p>
       </footer>
     </div>
     <script>
@@ -115,17 +115,8 @@ function initDinner(p, GROUPS, DISHES, S, SEASONINGS) {
             return best;
           }
 
-          function dishSeasonings(dish) {
-            if (!dish.steps) return [];
-            var text = dish.steps.join(" ").toLowerCase();
-            var out = [];
-            SEASONINGS.forEach(function (sObj) {
-              var matched = sObj.keywords.some(function (kw) {
-                return text.indexOf(kw.toLowerCase()) >= 0;
-              });
-              if (matched) out.push(sObj.label);
-            });
-            return out;
+          function selectedSeasonings() {
+            return SEASONINGS.map(function (sObj) { return sObj.label; }).filter(function (x) { return selected[x]; });
           }
 
           function renderDishes(highlightName) {
@@ -172,6 +163,8 @@ function initDinner(p, GROUPS, DISHES, S, SEASONINGS) {
               return;
             }
 
+            var pickedSeas = selectedSeasonings();
+
             scored.slice(0, 8).forEach(function (s) {
               var card = document.createElement("article");
               card.className = "dish";
@@ -203,7 +196,6 @@ function initDinner(p, GROUPS, DISHES, S, SEASONINGS) {
               if (s.miss.length > 0) txt += S.needSep + "<span class='miss'>" + S.needLabel + s.miss.join(S.joiner) + "</span>";
               ings.innerHTML = txt;
               card.appendChild(ings);
-              var pickedSeas = dishSeasonings(s.dish).filter(function (x) { return selected[x]; });
               if (pickedSeas.length > 0 && S.seasonLabel) {
                 var seas = document.createElement("div");
                 seas.className = "seasoning";
@@ -256,7 +248,7 @@ function initDinner(p, GROUPS, DISHES, S, SEASONINGS) {
           { name: "蘋果燜豬扒", book: true, needs: ["豬扒", "蘋果"], desc: "蘋果的清甜果香慢慢燜入豬扒，肉質鬆軟，醬汁酸甜開胃。" },
           { name: "蒸烤小雞腿", book: true, needs: ["小雞腿", "薯仔", "上海白菜"], desc: "雞腿蒸烤後嫩滑多汁，薯仔綿密吸汁，上海白菜清甜爽口。" },
           { name: "烏雞藥材湯", book: true, needs: ["烏雞"], desc: "湯色清潤，藥材香氣溫和，入口暖胃，滋味醇厚而不膩。" },
-          { name: "淮山小米粥", book: true, needs: ["淮山", "小米"], desc: "粥底綿滑，淮山粉糯、小米香軟，清淡暖胃，最適合想食得輕盈的晚上。" },
+          { name: "淮山小米粥", book: true, needs: ["淮山", "小米"], desc: "粥底綿滑，淮山粉糯、小米香軟，清淡暖胃，最適合想吃得輕盈的晚上。" },
           { name: "番茄炒蛋", book: false, needs: ["番茄", "雞蛋"], desc: "番茄酸甜多汁，炒蛋嫩滑蓬鬆，最下飯的經典家常味道。", steps: ["雞蛋 3 隻加少許鹽與 1 湯匙清水打勻；番茄 2 個切塊。", "熱鍋少油先將蛋液炒至剛凝固盛起。", "原鍋炒軟番茄出汁，加少許糖與鹽調味，倒回炒蛋輕輕拌勻即成。"] },
           { name: "清蒸魚", book: false, needs: ["魚"], desc: "魚肉蒸得剛好嫩滑，清鮮原味，帶一點豉油與蔥香。", steps: ["魚身抹乾水分，放上薑片與蔥段。", "水滾後大火蒸 7–9 分鐘（視魚身厚度），倒掉腥水並夾走舊薑蔥。", "鋪上新蔥絲，淋入蒸魚豉油與少許熱油激香。"] },
           { name: "白灼蝦", book: false, needs: ["蝦"], desc: "蝦肉爽口彈牙、鮮甜清爽，蘸少許豉油已經很滿足。", steps: ["鍋中加水、薑片、蔥段與少許料酒煮至大滾。", "放入鮮蝦中大火煮約 1.5–2 分鐘至蝦身捲曲變紅即撈起。", "搭配蒜蓉生抽或少許麻油即可享用。"] },
@@ -265,20 +257,20 @@ function initDinner(p, GROUPS, DISHES, S, SEASONINGS) {
           { name: "青菜豆腐湯", book: false, needs: ["豆腐", "白菜"], altNeeds: [["豆腐", "上海白菜"], ["豆腐", "菠菜"], ["豆腐", "芥蘭"], ["豆腐", "菜心"]], desc: "湯底清甜，豆腐嫩滑、青菜爽脆，輕盈無負擔。", steps: ["清水或清雞湯加兩片薑煮滾，放入切塊豆腐煮 3 分鐘。", "加入洗淨的青菜煮約 1–2 分鐘至翠綠軟熟。", "加少許鹽與幾滴麻油調味即可。"] },
           { name: "蝦仁炒蛋", book: false, needs: ["蝦", "雞蛋"], desc: "蝦仁爽甜、炒蛋嫩滑，簡單鮮味，口感豐富。", steps: ["蝦仁挑去蝦線，用少許鹽與白胡椒粉抓勻。", "熱鍋少油先將蝦仁煎熟盛起，放涼少許後混入蛋液中。", "中小火下鍋輕推蛋液至滑嫩凝固即關火上碟。"] },
           { name: "薯仔燜豬肉", book: false, needs: ["薯仔", "豬肉"], desc: "豬肉燜得軟腍，薯仔粉糯入味，家常醬香最送飯。", steps: ["豬肉切塊汆水或直接少油煎香；薯仔切塊備用。", "爆香薑蒜，放入豬肉與生抽、少許蠔油翻炒上色。", "加溫水煮滾轉小火燜 20 分鐘，再下薯仔同燜 12 分鐘至軟糯。"] },
-          { name: "薯仔燜牛肉", book: false, needs: ["薯仔", "牛肉"], desc: "牛肉燜得軟腍入味，薯仔粉糯吸滿醬汁，家常醬香最送飯。", steps: ["牛肉切塊，冷水下鍋汆水撈起洗淨；薯仔去皮切滾刀塊。", "爆香薑蒜，放入牛肉翻炒上色，加生抽、少許老抽同冰糖調味。", "加熱水煮滾，轉小火燜約 40 分鐘，再下薯仔同燜約 15 分鐘至軟糯收汁。"] },
+          { name: "薯仔燜牛肉", book: false, needs: ["薯仔", "牛肉"], desc: "牛肉燜得軟腍入味，薯仔粉糯吸滿醬汁，家常醬香最送飯。", steps: ["牛肉切塊，冷水下鍋汆水撈起洗淨；薯仔去皮切滾刀塊。", "爆香薑蒜，放入牛肉翻炒上色，加生抽、少許老抽與冰糖調味。", "加熱水煮滾，轉小火燜約 40 分鐘，再下薯仔同燜約 15 分鐘至軟糯收汁。"] },
           { name: "番茄燜牛肉", book: false, needs: ["牛肉", "番茄"], desc: "牛肉嫩滑，番茄燜出酸甜濃汁，拌飯一流。", steps: ["牛肉逆紋切片，用生抽、生粉、少許油抓醃 10 分鐘。", "番茄去皮切塊炒出濃郁茄汁，加半碗水與少許糖煮滾。", "放入牛肉片滑散煮約 1–2 分鐘至剛熟即可。"] },
           { name: "白菜豬肉鍋", book: false, needs: ["白菜", "豬肉"], altNeeds: [["上海白菜", "豬肉"]], desc: "白菜煮得清甜軟嫩，豬肉香氣滲入湯裡，暖笠笠一鍋過。", steps: ["鍋底先鋪白菜幫，上面放白菜葉與薄切豬肉片。", "倒入半碗清湯或水，加少許薑絲與鹽。", "加蓋中小火燜煮約 8–10 分鐘至白菜軟甜、肉片熟透。"] }
         ];
         initDinner("zh", ZH_GROUPS, ZH_DISHES, {
           count: function (n) { return "已選 " + n + " 樣食材"; },
           empty: "點選上面手邊有的食材（或按「隨機揀一餸」），這裡會即刻出現今晚的食譜建議。",
-          onlySeasonings: "你目前只選了調味配料，請再選一兩樣主要食材（如雞蛋、豆腐、豬肉或魚）來配對餸菜。",
+          onlySeasonings: "你目前只選了調味配料，請再選一兩樣主要食材（如雞蛋、豆腐、豬肉或魚）來配對菜式。",
           none: "這組食材搭配目前還未有收錄食譜，日後會慢慢加入新菜式，歡迎常回來逛逛。",
-          badgeBook: "書中食譜", badgeFull: "食材齊晒",
-          seasonLabel: "可加入調味：",
-          using: "<b>用到你揀嘅：</b>", needSep: "　", needLabel: "<b>還欠：</b>", joiner: "、",
+          badgeBook: "書中食譜", badgeFull: "食材齊全",
+          seasonLabel: "可搭配調味：",
+          using: "<b>用到你選的：</b>", needSep: "　", needLabel: "<b>還欠：</b>", joiner: "、",
           bookBtn: "完整食譜在《點亮我心》小冊 →",
-          toggleClosed: "📖 睇簡易食譜做法", toggleOpen: "收起食譜做法 ▲", boxTitle: "<b>家常做法重點：</b>"
+          toggleClosed: "📖 查看簡易做法", toggleOpen: "收起做法 ▲", boxTitle: "<b>家常做法重點：</b>"
         }, [
           { label: "薑", keywords: ["薑"] },
           { label: "蒜", keywords: ["蒜"] },

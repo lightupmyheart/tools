@@ -51,7 +51,7 @@
     <script>
       (function () {
         "use strict";
-function initDinner(p, GROUPS, DISHES, S, SEASONINGS, NON_CORE) {
+function initDinner(p, GROUPS, DISHES, S, SEASONINGS, NON_CORE, HONEY) {
           var selected = {};
           var picker = document.getElementById(p + "-ing-picker");
           var countEl = document.getElementById(p + "-ing-count");
@@ -199,8 +199,20 @@ function initDinner(p, GROUPS, DISHES, S, SEASONINGS, NON_CORE) {
             }
 
             var pickedSeas = selectedSeasonings();
+            var shown = scored.slice(0, 8);
 
-            scored.slice(0, 8).forEach(function (s) {
+            if (selected[HONEY] && S.hintHoney) {
+              var honeyCovered = shown.some(function (s) { return s.needs.indexOf(HONEY) >= 0 || s.dish.honey; });
+              if (!honeyCovered) {
+                var hint = document.createElement("div");
+                hint.className = "dish-empty";
+                hint.style.marginBottom = "4px";
+                hint.textContent = S.hintHoney;
+                dishBox.appendChild(hint);
+              }
+            }
+
+            shown.forEach(function (s) {
               var card = document.createElement("article");
               card.className = "dish";
               var head = document.createElement("div");
@@ -231,10 +243,12 @@ function initDinner(p, GROUPS, DISHES, S, SEASONINGS, NON_CORE) {
               if (s.miss.length > 0) txt += S.needSep + "<span class='miss'>" + S.needLabel + s.miss.join(S.joiner) + "</span>";
               ings.innerHTML = txt;
               card.appendChild(ings);
-              if (pickedSeas.length > 0 && S.seasonLabel) {
+              var cardSeas = pickedSeas.filter(function (x) { return s.needs.indexOf(x) < 0; });
+              if (selected[HONEY] && s.dish.honey && s.needs.indexOf(HONEY) < 0) cardSeas.unshift(HONEY);
+              if (cardSeas.length > 0 && S.seasonLabel) {
                 var seas = document.createElement("div");
                 seas.className = "seasoning";
-                seas.innerHTML = "<b>" + S.seasonLabel + "</b>" + pickedSeas.join(S.joiner);
+                seas.innerHTML = "<b>" + S.seasonLabel + "</b>" + cardSeas.join(S.joiner);
                 card.appendChild(seas);
               }
               if (s.dish.book) {
@@ -288,11 +302,11 @@ function initDinner(p, GROUPS, DISHES, S, SEASONINGS, NON_CORE) {
           { name: "Cantonese Steamed Fish", book: false, needs: ["Fish"], desc: "Delicately steamed fish finished with green onions, ginger, and light soy sauce.", steps: ["Pat fish dry and place on a heatproof plate with ginger slices and green onions.", "Steam over boiling water for 7–9 minutes depending on thickness; discard steaming liquid.", "Top with fresh green onion strips, drizzle with light soy sauce and a touch of hot oil."] },
           { name: "Poached Garlic Shrimp", book: false, needs: ["Shrimp"], desc: "Sweet, snappy shrimp poached quickly and served with a light soy dipping sauce.", steps: ["Bring water to a boil with ginger slices, green onions, and a splash of cooking wine.", "Add shrimp and cook 1.5–2 minutes until curled and pink; drain immediately.", "Serve with minced garlic, light soy sauce, and a drop of sesame oil."] },
           { name: "Steamed Egg Custard with Tofu", book: false, needs: ["Tofu", "Eggs"], desc: "Silky steamed egg custard over soft tofu—gentle, warming, and easy to digest.", steps: ["Arrange cubed soft tofu in the bottom of a shallow heatproof bowl.", "Whisk 2 eggs with 1.5x warm water and a pinch of salt; strain over the tofu.", "Cover and steam over medium-low heat for 8–10 minutes; finish with light soy sauce."] },
-          { name: "Braised Chicken Wings & Potatoes", book: false, needs: ["Potato", "Chicken Wings"], desc: "Tender chicken wings and fork-soft potatoes simmered in a savory soy glaze.", steps: ["Score chicken wings and marinate briefly with light soy sauce and ginger; cube potatoes.", "Pan-sear wings until lightly golden, add potatoes, and toss briefly.", "Add soy sauce, a splash of dark soy, a little rock sugar, and hot water; simmer covered 15–18 minutes."] },
+          { name: "Braised Chicken Wings & Potatoes", book: false, honey: true, needs: ["Potato", "Chicken Wings"], desc: "Tender chicken wings and fork-soft potatoes simmered in a savory soy glaze.", steps: ["Score chicken wings and marinate briefly with light soy sauce and ginger; cube potatoes.", "Pan-sear wings until lightly golden, add potatoes, and toss briefly.", "Add soy sauce, a splash of dark soy, a little rock sugar, and hot water; simmer covered 15–18 minutes."] },
           { name: "Greens & Tofu Clear Soup", book: false, needs: ["Tofu", "Napa Cabbage"], altNeeds: [["Tofu", "Bok Choy"], ["Tofu", "Spinach"], ["Tofu", "Gai Lan"], ["Tofu", "Choy Sum"]], desc: "Light, refreshing broth with silky tofu and crisp leafy greens.", steps: ["Simmer water or light broth with two ginger slices and cubed tofu for 3 minutes.", "Add washed greens and cook 1–2 minutes until tender-crisp.", "Season lightly with salt and a few drops of sesame oil."] },
           { name: "Shrimp & Fluffy Scrambled Eggs", book: false, needs: ["Shrimp", "Eggs"], desc: "Plump shrimp folded into soft, velvety eggs—simple and high in protein.", steps: ["Devein shrimp and season lightly with salt and white pepper.", "Sear shrimp in a lightly oiled pan until pink, cool slightly, and stir into beaten eggs.", "Cook gently over medium-low heat, folding softly until eggs are just set."] },
-          { name: "Braised Pork & Potatoes", book: false, needs: ["Potato", "Pork"], desc: "Hearty home-style pork and tender potatoes simmered in a rich savory sauce.", steps: ["Cut pork into bite-size chunks and brown lightly in a pan with ginger and garlic.", "Add light soy sauce and oyster sauce, toss to coat, then add warm water and simmer 20 minutes.", "Add potato chunks and simmer another 12 minutes until fork-tender."] },
-          { name: "Braised Beef & Potatoes", book: false, needs: ["Potato", "Beef"], desc: "Tender braised beef and fork-soft potatoes simmered in a rich savory sauce—pure home-style comfort.", steps: ["Cut beef into chunks and blanch in cold water; drain and rinse. Peel and cube the potatoes.", "Sizzle ginger and garlic, sear the beef until colored, and season with light soy sauce, a splash of dark soy, and a little rock sugar.", "Add hot water, bring to a boil, then simmer on low for about 40 minutes; add potatoes and braise 15 more minutes until tender."] },
+          { name: "Braised Pork & Potatoes", book: false, honey: true, needs: ["Potato", "Pork"], desc: "Hearty home-style pork and tender potatoes simmered in a rich savory sauce.", steps: ["Cut pork into bite-size chunks and brown lightly in a pan with ginger and garlic.", "Add light soy sauce and oyster sauce, toss to coat, then add warm water and simmer 20 minutes.", "Add potato chunks and simmer another 12 minutes until fork-tender."] },
+          { name: "Braised Beef & Potatoes", book: false, honey: true, needs: ["Potato", "Beef"], desc: "Tender braised beef and fork-soft potatoes simmered in a rich savory sauce—pure home-style comfort.", steps: ["Cut beef into chunks and blanch in cold water; drain and rinse. Peel and cube the potatoes.", "Sizzle ginger and garlic, sear the beef until colored, and season with light soy sauce, a splash of dark soy, and a little rock sugar.", "Add hot water, bring to a boil, then simmer on low for about 40 minutes; add potatoes and braise 15 more minutes until tender."] },
           { name: "Tomato Beef Skillet", book: false, needs: ["Beef", "Tomato"], desc: "Tender sliced beef simmered in a rich, tangy fresh tomato sauce.", steps: ["Slice beef thinly against the grain; toss with light soy sauce, cornstarch, and a little oil.", "Cook chopped tomatoes until broken down into a thick sauce with a pinch of sugar.", "Slide in the beef and simmer 1–2 minutes until just cooked through."] },
           { name: "Cabbage & Pork Hotpot", book: false, needs: ["Napa Cabbage", "Pork"], altNeeds: [["Bok Choy", "Pork"]], desc: "Sweet simmered cabbage layered with tender pork slices in a cozy one-pot broth.", steps: ["Layer cabbage stems at the bottom of a pot, topped with leaves and thinly sliced pork.", "Pour in half a cup of light broth or water with shredded ginger and a pinch of salt.", "Cover and simmer over medium-low heat for 8–10 minutes until vegetables are sweet and tender."] }
         ];
@@ -305,12 +319,12 @@ function initDinner(p, GROUPS, DISHES, S, SEASONINGS, NON_CORE) {
           seasonLabel: "Optional seasonings to pair: ",
           using: "<b>Uses your picks:</b> ", needSep: " &nbsp;", needLabel: "<b>Need:</b> ", joiner: ", ",
           bookBtn: "Full Recipe in Booklet →",
-          toggleClosed: "📖 View Quick Recipe Steps", toggleOpen: "Hide Recipe Steps ▲", boxTitle: "<b>Quick Cooking Steps:</b>", randomBtn: "🎲 Pick a Random Dish"
+          toggleClosed: "📖 View Quick Recipe Steps", toggleOpen: "Hide Recipe Steps ▲", boxTitle: "<b>Quick Cooking Steps:</b>", randomBtn: "🎲 Pick a Random Dish", hintHoney: "🍯 About the honey: none of the dishes above use it — honey features in Teriyaki Chicken Breast and Honey Crispy Roast Chicken."
         }, [
           { label: "Ginger", keywords: ["ginger"] },
           { label: "Garlic", keywords: ["garlic"] },
           { label: "Green Onions", keywords: ["green onion", "scallion"] }
-        ], ["Honey", "Ginger", "Garlic", "Green Onions"]);
+        ], ["Honey", "Ginger", "Garlic", "Green Onions"], "Honey");
       })();
     </script>
   </body>

@@ -36,7 +36,7 @@
           <button class="action-btn" type="button" id="zh-ing-clear">清除重選</button>
         </div>
         <div class="dish-results" id="zh-dish-results" aria-live="polite"></div>
-        <p class="dish-note">＊ 結果只會顯示食材齊全、可立即烹調的菜式——所需食材全部選中才會出現。標有「書中食譜」的為《點亮我心》小冊收錄菜式；其餘家常菜可點擊「查看簡易做法」展開步驟。</p>
+        <p class="dish-note">＊ 結果會顯示用得上你所選食材的菜式，並標明還欠甚麼；標有「食材齊全」的菜式可以立即烹調。調味類（蜂蜜、薑、蒜、蔥）不會影響配對。標有「書中食譜」的為《點亮我心》小冊收錄菜式；其餘家常菜可點擊「查看簡易做法」展開步驟。</p>
       </section>
       <div class="booklet">
         <div class="kicker">點亮我心 · 小冊</div>
@@ -51,7 +51,7 @@
     <script>
       (function () {
         "use strict";
-function initDinner(p, GROUPS, DISHES, S, SEASONINGS) {
+function initDinner(p, GROUPS, DISHES, S, SEASONINGS, NON_CORE) {
           var selected = {};
           var picker = document.getElementById(p + "-ing-picker");
           var countEl = document.getElementById(p + "-ing-count");
@@ -88,7 +88,7 @@ function initDinner(p, GROUPS, DISHES, S, SEASONINGS) {
             renderDishes();
           });
 
-          document.getElementById(p + "-ing-random").addEventListener("click", function () {
+          function doRandom() {
             var pick = DISHES[Math.floor(Math.random() * DISHES.length)];
             var chosenNeeds = bestNeeds(pick);
             selected = {};
@@ -99,7 +99,9 @@ function initDinner(p, GROUPS, DISHES, S, SEASONINGS) {
               chips[i].setAttribute("aria-pressed", selected[txt] ? "true" : "false");
             }
             renderDishes(pick.name);
-          });
+          }
+
+          document.getElementById(p + "-ing-random").addEventListener("click", doRandom);
 
           function bestNeeds(dish) {
             var options = [dish.needs];
@@ -111,6 +113,24 @@ function initDinner(p, GROUPS, DISHES, S, SEASONINGS) {
               if (miss < bestMiss || (miss === bestMiss && hit > bestHit)) {
                 bestMiss = miss; bestHit = hit; best = opt;
               }
+            });
+            return best;
+          }
+
+          function coreOf(opt) {
+            return opt.filter(function (nn) { return NON_CORE.indexOf(nn) < 0; });
+          }
+
+          function matchNeeds(dish, selCore) {
+            var options = [dish.needs];
+            if (dish.altNeeds) options = options.concat(dish.altNeeds);
+            var best = null;
+            options.forEach(function (opt) {
+              var core = coreOf(opt);
+              var ok = selCore.every(function (k) { return core.indexOf(k) >= 0; });
+              if (!ok) return;
+              var missCore = core.filter(function (nn) { return !selected[nn]; });
+              if (!best || missCore.length < best.missCore.length) best = { needs: opt, missCore: missCore };
             });
             return best;
           }
@@ -131,24 +151,28 @@ function initDinner(p, GROUPS, DISHES, S, SEASONINGS) {
               return;
             }
 
-            var onlySeasonings = keys.every(function (k) {
-              return SEASONINGS.some(function (sObj) { return sObj.label === k; });
-            });
+            var selCore = keys.filter(function (k) { return NON_CORE.indexOf(k) < 0; });
+            var onlySeasonings = keys.length > 0 && selCore.length === 0;
 
-            var scored = DISHES.map(function (d) {
-              var needs = bestNeeds(d);
-              var have = needs.filter(function (nn) { return selected[nn]; });
-              var miss = needs.filter(function (nn) { return !selected[nn]; });
-              return { dish: d, needs: needs, have: have, miss: miss, ratio: have.length / needs.length };
-            }).filter(function (s) {
-              return s.miss.length === 0;
-            });
+            var scored = [];
+            if (selCore.length > 0) {
+              DISHES.forEach(function (d) {
+                var m = matchNeeds(d, selCore);
+                if (!m) return;
+                var have = m.needs.filter(function (nn) { return selected[nn]; });
+                var miss = m.needs.filter(function (nn) { return !selected[nn]; });
+                var coreLen = coreOf(m.needs).length;
+                var coreHave = coreLen - m.missCore.length;
+                scored.push({ dish: d, needs: m.needs, have: have, miss: miss, missCore: m.missCore.length, ratio: coreLen ? coreHave / coreLen : 1 });
+              });
+            }
 
             scored.sort(function (a, b) {
               if (highlightName) {
                 if (a.dish.name === highlightName) return -1;
                 if (b.dish.name === highlightName) return 1;
               }
+              if (a.missCore !== b.missCore) return a.missCore - b.missCore;
               if (b.have.length !== a.have.length) return b.have.length - a.have.length;
               if (b.ratio !== a.ratio) return b.ratio - a.ratio;
               if (a.dish.book !== b.dish.book) return a.dish.book ? -1 : 1;
@@ -158,7 +182,18 @@ function initDinner(p, GROUPS, DISHES, S, SEASONINGS) {
             if (scored.length === 0) {
               var none = document.createElement("div");
               none.className = "dish-empty";
-              none.textContent = onlySeasonings ? S.onlySeasonings : S.none;
+              var noneMsg = document.createElement("div");
+              noneMsg.textContent = onlySeasonings ? S.onlySeasonings : S.none;
+              none.appendChild(noneMsg);
+              if (!onlySeasonings && S.randomBtn) {
+                var noneBtn = document.createElement("button");
+                noneBtn.type = "button";
+                noneBtn.className = "action-btn primary";
+                noneBtn.style.marginTop = "10px";
+                noneBtn.textContent = S.randomBtn;
+                noneBtn.addEventListener("click", doRandom);
+                none.appendChild(noneBtn);
+              }
               dishBox.appendChild(none);
               return;
             }
@@ -270,12 +305,12 @@ function initDinner(p, GROUPS, DISHES, S, SEASONINGS) {
           seasonLabel: "可搭配調味：",
           using: "<b>用到你選的：</b>", needSep: "　", needLabel: "<b>還欠：</b>", joiner: "、",
           bookBtn: "完整食譜在《點亮我心》小冊 →",
-          toggleClosed: "📖 查看簡易做法", toggleOpen: "收起做法 ▲", boxTitle: "<b>家常做法重點：</b>"
+          toggleClosed: "📖 查看簡易做法", toggleOpen: "收起做法 ▲", boxTitle: "<b>家常做法重點：</b>", randomBtn: "🎲 隨機揀一餸"
         }, [
           { label: "薑", keywords: ["薑"] },
           { label: "蒜", keywords: ["蒜"] },
           { label: "蔥", keywords: ["蔥"] }
-        ]);
+        ], ["蜂蜜", "薑", "蒜", "蔥"]);
       })();
     </script>
   </body>
